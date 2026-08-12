@@ -1,4 +1,4 @@
-// ── WebRTC Video Call Module (Optimized + Debug) ──
+// ── WebRTC Video Call Module (Optimized + ICE Queuing + State Handling) ──
 
 class VideoCall {
     constructor(socket, opts = {}) {
@@ -10,6 +10,7 @@ class VideoCall {
         this.callTimer = null;
         this.seconds = 0;
         this.active = false;
+        this.iceQueue = [];
 
         this.localVideo = document.getElementById(opts.localVideoId || 'localVideo');
         this.remoteVideo = document.getElementById(opts.remoteVideoId || 'remoteVideo');
@@ -109,8 +110,8 @@ class VideoCall {
     // ═══ PRIVATE ═══
 
     async _getMedia() {
-        if (!window.isSecureContext && window.location.hostname !== 'localhost') {
-            const msg = 'CAMERA BLOCKED: Browsers require HTTPS or Localhost for video. \n\nIf you are using an IP, you MUST enable the "Insecure origins" flag in edge://flags or chrome://flags.';
+        if (!window.isSecureContext && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
+            const msg = 'CAMERA BLOCKED: Browsers require HTTPS or Localhost for video.\n\nIf you are using an IP address, enable the "Insecure origins" flag in chrome://flags or edge://flags.';
             alert(msg);
             return;
         }
@@ -125,15 +126,15 @@ class VideoCall {
             if (this.localVideo) {
                 this.localVideo.srcObject = this.localStream;
                 this.localVideo.muted = true;
-                await this.localVideo.play();
-                console.log('[VC] Local video playing');
+                await this.localVideo.play().catch(e => console.warn('[VC] Local play warning:', e.message));
+                console.log('[VC] Local video stream active');
             }
         } catch (e) {
-            console.error('[VC] Media Error:', e);
+            console.error('[VC] Media Access Error:', e);
             if (e.name === 'NotAllowedError' || e.name === 'PermissionDeniedError') {
-                alert('Camera Permission Denied! Please click the camera icon in your browser address bar and allow access.');
+                alert('Camera Permission Denied! Please allow camera access in your browser site settings.');
             } else {
-                if (typeof showToast === 'function') showToast('Camera failed: ' + e.message, 'error');
+                if (typeof showToast === 'function') showToast('Camera media error: ' + e.message, 'error');
             }
         }
     }
@@ -141,6 +142,7 @@ class VideoCall {
     _createPC() {
         if (this.pc) { try { this.pc.close(); } catch(e){} }
         this.pc = new RTCPeerConnection(VideoCall.rtcConfig);
+        this.iceQueue = [];
 
         if (this.localStream) {
             this.localStream.getTracks().forEach(t => this.pc.addTrack(t, this.localStream));
@@ -148,9 +150,9 @@ class VideoCall {
 
         this.pc.ontrack = (e) => {
             console.log('[VC] Remote track received:', e.track.kind);
-            if (this.remoteVideo) {
+            if (this.remoteVideo && e.streams[0]) {
                 this.remoteVideo.srcObject = e.streams[0];
-                this.remoteVideo.play().catch(() => {});
+                this.remoteVideo.play().catch(err => console.warn('[VC] Remote play warning:', err.message));
             }
         };
 
@@ -174,6 +176,18 @@ class VideoCall {
         };
     }
 
+    async _processIceQueue() {
+        while (this.iceQueue.length > 0) {
+            const candidate = this.iceQueue.shift();
+            try {
+                await this.pc.addIceCandidate(new RTCIceCandidate(candidate));
+                console.log('[VC] Processed queued ICE candidate');
+            } catch (e) {
+                console.warn('[VC] Queued ICE add error:', e.message);
+            }
+        }
+    }
+
     async _createOffer() {
         this._createPC();
         const offer = await this.pc.createOffer();
@@ -185,6 +199,7 @@ class VideoCall {
     async _handleOffer(sdp) {
         this._createPC();
         await this.pc.setRemoteDescription(new RTCSessionDescription(sdp));
+        await this._processIceQueue();
         const answer = await this.pc.createAnswer();
         await this.pc.setLocalDescription(answer);
         console.log('[VC] Sending answer');
@@ -194,14 +209,22 @@ class VideoCall {
     async _handleAnswer(sdp) {
         if (this.pc) {
             await this.pc.setRemoteDescription(new RTCSessionDescription(sdp));
-            console.log('[VC] Answer set');
+            await this._processIceQueue();
+            console.log('[VC] Remote answer set & ICE queue processed');
         }
     }
 
     async _handleICE(candidate) {
-        if (this.pc) {
-            try { await this.pc.addIceCandidate(new RTCIceCandidate(candidate)); }
-            catch (e) { /* ignore */ }
+        if (!candidate) return;
+        if (this.pc && this.pc.remoteDescription && this.pc.remoteDescription.type) {
+            try { 
+                await this.pc.addIceCandidate(new RTCIceCandidate(candidate)); 
+            } catch (e) { 
+                console.warn('[VC] Direct ICE add error:', e.message); 
+            }
+        } else {
+            console.log('[VC] Remote description not set yet, queuing ICE candidate');
+            this.iceQueue.push(candidate);
         }
     }
 
@@ -256,13 +279,21 @@ class VideoCall {
 
     _showUI() { 
         if (this.callUI) this.callUI.classList.remove('hidden'); 
+        // Automatically switch to chat/video view if tab nav links exist
+        const chatNavLink = document.querySelector('[data-target="trainer-chat"]') || document.querySelector('[data-target="t-video"]');
+        if (chatNavLink) chatNavLink.click();
+
         if (typeof this.onCallStart === 'function') this.onCallStart();
     }
 
     _stopCall() {
         this.active = false;
+        this.iceQueue = [];
         if (this.callTimer) { clearInterval(this.callTimer); this.callTimer = null; }
-        if (this.localStream) { this.localStream.getTracks().forEach(t => t.stop()); this.localStream = null; }
+        if (this.localStream) { 
+            this.localStream.getTracks().forEach(t => t.stop()); 
+            this.localStream = null; 
+        }
         if (this.pc) { try { this.pc.close(); } catch(e){} this.pc = null; }
         if (this.localVideo) this.localVideo.srcObject = null;
         if (this.remoteVideo) this.remoteVideo.srcObject = null;
@@ -276,3 +307,4 @@ class VideoCall {
         if (typeof this.onCallEnd === 'function') this.onCallEnd();
     }
 }
+

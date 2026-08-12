@@ -23,8 +23,13 @@ document.addEventListener('DOMContentLoaded', () => {
     if (loginForm) {
         loginForm.addEventListener('submit', async (e) => {
             e.preventDefault();
-            const email = document.getElementById('loginEmail').value;
+            const email = document.getElementById('loginEmail').value.trim().toLowerCase();
             const password = document.getElementById('loginPassword').value;
+
+            if (!email || !password) {
+                if (typeof showToast === 'function') showToast('Please enter your email and password', 'error');
+                return;
+            }
 
             try {
                 const data = await ApiService.login(email, password);
@@ -38,10 +43,24 @@ document.addEventListener('DOMContentLoaded', () => {
     if (registerForm) {
         registerForm.addEventListener('submit', async (e) => {
             e.preventDefault();
+            const email = document.getElementById('regEmail').value.trim().toLowerCase();
+            const password = document.getElementById('regPassword').value;
+            const name = document.getElementById('regName').value.trim();
+
+            if (!name || !email || !password) {
+                if (typeof showToast === 'function') showToast('Please fill in all required fields', 'error');
+                return;
+            }
+
+            if (password.length < 6) {
+                if (typeof showToast === 'function') showToast('Password must be at least 6 characters long', 'error');
+                return;
+            }
+
             const userData = {
-                name: document.getElementById('regName').value,
-                email: document.getElementById('regEmail').value,
-                password: document.getElementById('regPassword').value,
+                name,
+                email,
+                password,
                 age: document.getElementById('regAge').value || null,
                 weight: document.getElementById('regWeight').value || null,
                 height: document.getElementById('regHeight').value || null,
@@ -68,7 +87,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
 function handleAuthSuccess(data) {
     localStorage.setItem('token', data.token);
-    localStorage.setItem('user', JSON.stringify({ id: data.id, name: data.name, email: data.email }));
-    showToast('Login successful!', 'success');
-    checkAuth();
+    localStorage.setItem('user', JSON.stringify({ id: data.id, name: data.name, email: data.email, role: data.role || 'user' }));
+    if (typeof showToast === 'function') showToast('🎉 Account authorized successfully!', 'success');
+    if (typeof checkAuth === 'function') checkAuth();
 }

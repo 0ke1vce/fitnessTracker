@@ -114,10 +114,12 @@
             <li class="nav-group-label">Main</li>
             <li><a href="#" class="active" data-target="overview"><i class="fa-solid fa-house-chimney"></i><span>Overview</span></a></li>
             <li><a href="#" data-target="workouts"><i class="fa-solid fa-calendar-check"></i><span>Workouts</span></a></li>
+            <li><a href="#" data-target="ai-planner"><i class="fa-solid fa-robot"></i><span>AI Planner</span></a></li>
             <li><a href="#" data-target="active-workout"><i class="fa-solid fa-bolt"></i><span>Live Workout</span></a></li>
             <li class="nav-group-label">Analytics</li>
             <li><a href="#" data-target="analytics"><i class="fa-solid fa-chart-line"></i><span>Analytics</span></a></li>
             <li><a href="#" data-target="progress"><i class="fa-solid fa-scale-balanced"></i><span>Body Log</span></a></li>
+            <li><a href="#" data-target="nutrition"><i class="fa-solid fa-carrot"></i><span>Nutrition</span></a></li>
             <li class="nav-group-label">Social</li>
             <li><a href="#" data-target="trainers"><i class="fa-solid fa-users"></i><span>Trainers</span></a></li>
             <li><a href="#" data-target="trainer-chat" id="navChat" class="hidden"><i class="fa-solid fa-comments"></i><span>Chat & Video</span></a></li>
@@ -221,6 +223,83 @@
                 </div>
             </div>
 
+            <!-- ── AI WORKOUT PLANNER ── -->
+            <div id="ai-planner" class="content-section">
+                <div class="section-header">
+                    <h2 class="section-title-underline">AI Workout Planner</h2>
+                    <span class="badge badge-purple"><i class="fa-solid fa-wand-magic-sparkles"></i> Powered by Gemini AI</span>
+                </div>
+
+                <div class="ai-planner-grid" style="display:grid; grid-template-columns: 1fr; gap:24px; margin-bottom:24px;">
+                    <!-- Generate Box -->
+                    <div class="glass-panel animate-glow" style="padding:28px; position:relative; overflow:hidden;">
+                        <div class="stat-card-glow" style="background:var(--neon-magenta); opacity:0.1;"></div>
+                        <h3 style="margin-top:0; margin-bottom:15px; font-size:1.2rem;"><i class="fa-solid fa-compass" style="color:var(--neon-cyan); margin-right:8px;"></i>Generate Custom AI Program</h3>
+                        <p style="color:var(--text-secondary); font-size:0.9rem; margin-bottom:24px; max-width:600px;">
+                            Configure your training parameters below. Our AI engine will analyze your metrics and compose a target split using available equipment and optimal sets/reps.
+                        </p>
+                        
+                        <form id="aiPlannerForm" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:20px; align-items:flex-end;">
+                            <div>
+                                <label class="form-label">Training Goal</label>
+                                <select id="aiPlannerGoal" required>
+                                    <option value="hypertrophy">Hypertrophy (Muscle Size)</option>
+                                    <option value="strength">Strength & Power</option>
+                                    <option value="endurance">Muscular Endurance</option>
+                                    <option value="weight_loss">Fat Loss / Deficit</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="form-label">Weekly Frequency</label>
+                                <select id="aiPlannerDays" required>
+                                    <option value="3">3 Days / Week (Standard)</option>
+                                    <option value="4">4 Days / Week (Upper/Lower Split)</option>
+                                    <option value="5">5 Days / Week (Bro Split/Advanced)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="form-label">Experience Level</label>
+                                <select id="aiPlannerLevel" required>
+                                    <option value="beginner">Beginner</option>
+                                    <option value="intermediate" selected>Intermediate</option>
+                                    <option value="advanced">Advanced</option>
+                                </select>
+                            </div>
+                            <div>
+                                <button type="submit" class="btn-primary" style="width:100%; height:44px; background:linear-gradient(135deg, var(--neon-magenta), var(--neon-purple)); border:none;">
+                                    <i class="fa-solid fa-wand-magic-sparkles"></i> Generate Program
+                                </button>
+                            </div>
+                        </form>
+
+                        <!-- AI Loader overlay (local to this box) -->
+                        <div id="aiPlannerLoader" class="hidden" style="position:absolute; inset:0; background:rgba(20,20,28,0.95); backdrop-filter:blur(6px); display:none; flex-direction:column; justify-content:center; align-items:center; z-index:10; border-radius:inherit; gap:16px;">
+                            <div class="spinner" style="border-top-color:var(--neon-magenta);"></div>
+                            <div id="aiPlannerLoaderText" style="font-family:var(--font-main); font-weight:700; color:var(--neon-magenta); font-size:1.1rem; text-transform:uppercase; letter-spacing:1px;">Composing your fitness program...</div>
+                            <p style="color:var(--text-secondary); font-size:0.85rem; margin:0;">Gemini is parsing the exercises database...</p>
+                        </div>
+                    </div>
+
+                    <!-- Active Plan Display Box -->
+                    <div id="aiPlannerActiveBox" class="glass-panel" style="padding:28px;">
+                        <h3 style="margin-top:0; margin-bottom:20px; font-size:1.2rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                            <span><i class="fa-solid fa-circle-check" style="color:var(--neon-green); margin-right:8px;"></i>Your Active AI Program</span>
+                            <span id="aiActivePlanTitle" class="badge badge-purple" style="font-size:0.85rem; padding:6px 12px;">No Active Program</span>
+                        </h3>
+                        
+                        <div id="aiActivePlanEmpty" style="text-align:center; padding:40px 20px; color:var(--text-muted);">
+                            <i class="fa-solid fa-robot" style="font-size:3rem; display:block; margin-bottom:15px;"></i>
+                            <p style="margin:0; font-size:0.95rem;">You don't have an active AI plan yet. Select your options above and click "Generate Program"!</p>
+                        </div>
+
+                        <!-- Days Split Grid -->
+                        <div id="aiActivePlanDaysGrid" class="hidden" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap:20px;">
+                            <!-- Populated dynamically via JS -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
             <!-- ── LIVE WORKOUT ── -->
             <div id="active-workout" class="content-section">
                 <!-- Pre-workout panel -->
@@ -283,14 +362,29 @@
                 <div class="section-header">
                     <h2 class="section-title-underline">Advanced Analytics</h2>
                 </div>
-                <div class="stats-grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">
-                    <div class="glass-panel chart-container" style="height:320px">
-                        <h3>Volume / Tonnage Load (kg)</h3>
-                        <canvas id="volumeChart" style="position:absolute;top:60px;inset-inline:16px;bottom:16px"></canvas>
+                
+                <div id="analyticsSampleBanner" class="glass-panel hidden" style="padding:16px; border-left:4px solid var(--neon-magenta); margin-bottom:24px; display:flex; align-items:center; gap:12px; background:rgba(236,72,153,0.05);">
+                    <i class="fa-solid fa-circle-info" style="color:var(--neon-magenta); font-size:1.2rem;"></i>
+                    <p style="margin:0; font-size:0.9rem; color:var(--text-secondary); line-height:1.4;">
+                        Currently showing <strong>Sample Progression Data</strong> because no workouts have been logged yet. 
+                        Start a <a href="#" onclick="document.querySelector('[data-target=\'active-workout\']').click()" style="color:var(--neon-cyan); text-decoration:underline; font-weight:600;">Live Session</a> to automatically track your real-time tonnage load and 1RM metrics!
+                    </p>
+                </div>
+
+                <div class="stats-grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:24px;">
+                    <div class="glass-panel chart-container" style="height:340px; padding:20px; position:relative;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; width:100%;">
+                            <h3 style="margin:0; font-size:1.05rem;"><i class="fa-solid fa-chart-simple" style="color:var(--neon-magenta); margin-right:8px;"></i>Volume / Tonnage Load (kg)</h3>
+                            <span id="volSampleBadge" class="badge badge-purple hidden" style="font-size:0.7rem;">Sample Data</span>
+                        </div>
+                        <canvas id="volumeChart" style="position:absolute; top:70px; inset-inline:20px; bottom:20px;"></canvas>
                     </div>
-                    <div class="glass-panel chart-container" style="height:320px">
-                        <h3>Estimated 1RM Progression</h3>
-                        <canvas id="onermChart" style="position:absolute;top:60px;inset-inline:16px;bottom:16px"></canvas>
+                    <div class="glass-panel chart-container" style="height:340px; padding:20px; position:relative;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; width:100%;">
+                            <h3 style="margin:0; font-size:1.05rem;"><i class="fa-solid fa-chart-line" style="color:var(--neon-cyan); margin-right:8px;"></i>Estimated 1RM Progression</h3>
+                            <span id="onermSampleBadge" class="badge badge-purple hidden" style="font-size:0.7rem;">Sample Data</span>
+                        </div>
+                        <canvas id="onermChart" style="position:absolute; top:70px; inset-inline:20px; bottom:20px;"></canvas>
                     </div>
                 </div>
             </div>
@@ -324,6 +418,90 @@
                 <div>
                     <h3 style="font-size:0.85rem;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;color:var(--text-muted);margin-bottom:12px">History</h3>
                     <div id="progressList" class="list glass-panel" style="padding:12px"></div>
+                </div>
+            </div>
+
+            <!-- ── NUTRITION & MACROS ── -->
+            <div id="nutrition" class="content-section">
+                <div class="section-header">
+                    <h2 class="section-title-underline">Nutrition & Macro Tracker</h2>
+                    <div style="display:flex; gap:10px; align-items:center;">
+                        <input type="date" id="nutritionDate" style="max-width:150px; padding:8px 12px; font-size:0.85rem;">
+                    </div>
+                </div>
+
+                <!-- Macro Progress Stats -->
+                <div class="stats-grid" style="grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); margin-bottom:24px;">
+                    <div class="glass-panel stat-card" style="padding:15px; display:flex; flex-direction:column; align-items:center; text-align:center;">
+                        <span style="font-size:0.75rem; color:var(--text-secondary); text-transform:uppercase;">Calories</span>
+                        <span id="nutriCalVal" style="font-size:1.5rem; font-weight:800; color:var(--text-primary);">0 / 2000</span>
+                        <div style="width:100%; height:4px; background:rgba(255,255,255,0.05); border-radius:10px; margin-top:8px; overflow:hidden;">
+                            <div id="nutriCalBar" style="height:100%; width:0%; background:var(--neon-purple); transition:width 0.3s ease;"></div>
+                        </div>
+                    </div>
+                    <div class="glass-panel stat-card" style="padding:15px; display:flex; flex-direction:column; align-items:center; text-align:center;">
+                        <span style="font-size:0.75rem; color:var(--text-secondary); text-transform:uppercase;">Protein</span>
+                        <span id="nutriProteinVal" style="font-size:1.5rem; font-weight:800; color:var(--neon-cyan);">0g / 150g</span>
+                        <div style="width:100%; height:4px; background:rgba(255,255,255,0.05); border-radius:10px; margin-top:8px; overflow:hidden;">
+                            <div id="nutriProteinBar" style="height:100%; width:0%; background:var(--neon-cyan); transition:width 0.3s ease;"></div>
+                        </div>
+                    </div>
+                    <div class="glass-panel stat-card" style="padding:15px; display:flex; flex-direction:column; align-items:center; text-align:center;">
+                        <span style="font-size:0.75rem; color:var(--text-secondary); text-transform:uppercase;">Carbs</span>
+                        <span id="nutriCarbsVal" style="font-size:1.5rem; font-weight:800; color:var(--neon-yellow);">0g / 200g</span>
+                        <div style="width:100%; height:4px; background:rgba(255,255,255,0.05); border-radius:10px; margin-top:8px; overflow:hidden;">
+                            <div id="nutriCarbsBar" style="height:100%; width:0%; background:var(--neon-yellow); transition:width 0.3s ease;"></div>
+                        </div>
+                    </div>
+                    <div class="glass-panel stat-card" style="padding:15px; display:flex; flex-direction:column; align-items:center; text-align:center;">
+                        <span style="font-size:0.75rem; color:var(--text-secondary); text-transform:uppercase;">Fats</span>
+                        <span id="nutriFatsVal" style="font-size:1.5rem; font-weight:800; color:var(--neon-pink);">0g / 65g</span>
+                        <div style="width:100%; height:4px; background:rgba(255,255,255,0.05); border-radius:10px; margin-top:8px; overflow:hidden;">
+                            <div id="nutriFatsBar" style="height:100%; width:0%; background:var(--neon-pink); transition:width 0.3s ease;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Forms and Chart -->
+                <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap:20px; margin-bottom:24px;">
+                    <!-- Forms Panel -->
+                    <div class="glass-panel" style="padding:20px; display:flex; flex-direction:column; gap:16px;">
+                        <!-- AI Quick Log -->
+                        <div>
+                            <h3 style="font-size:0.95rem; margin-bottom:8px;"><i class="fa-solid fa-robot" style="color:var(--neon-purple); margin-right:6px;"></i>AI Smart Meal Log</h3>
+                            <form id="aiLogForm" style="display:flex; gap:8px;">
+                                <input type="text" id="aiLogInput" placeholder="e.g. 3 scrambled eggs and toast" required>
+                                <button type="submit" class="btn-primary" style="padding:10px 18px; font-size:0.85rem;"><i class="fa-solid fa-bolt"></i> Analyze</button>
+                            </form>
+                        </div>
+                        
+                        <div style="text-align:center; color:var(--text-muted); font-size:0.8rem; border-top:1px solid var(--border); padding-top:12px;">OR LOG MANUALLY</div>
+
+                        <!-- Manual Form -->
+                        <form id="manualMealForm" style="display:flex; flex-direction:column; gap:10px;">
+                            <input type="text" id="mealNameInput" placeholder="Meal Name (e.g. Protein shake)" required>
+                            <div class="profile-grid" style="grid-template-columns: repeat(2, 1fr); gap:8px;">
+                                <div><label class="form-label" style="font-size:0.75rem;">Calories (kcal)</label><input type="number" id="mealCal" value="0"></div>
+                                <div><label class="form-label" style="font-size:0.75rem;">Protein (g)</label><input type="number" step="0.1" id="mealProtein" value="0"></div>
+                                <div><label class="form-label" style="font-size:0.75rem;">Carbs (g)</label><input type="number" step="0.1" id="mealCarbs" value="0"></div>
+                                <div><label class="form-label" style="font-size:0.75rem;">Fats (g)</label><input type="number" step="0.1" id="mealFats" value="0"></div>
+                            </div>
+                            <button type="submit" class="btn-success" style="width:100%; margin-top:8px;"><i class="fa-solid fa-plus"></i> Add Meal</button>
+                        </form>
+                    </div>
+
+                    <!-- Doughnut split chart -->
+                    <div class="glass-panel chart-container" style="height:320px; display:flex; flex-direction:column; justify-content:center; align-items:center; position:relative;">
+                        <h3 style="position:absolute; top:20px; left:20px;">Macro Split Breakdown</h3>
+                        <div id="emptyMacroChartMsg" style="color:var(--text-muted); font-size:0.85rem; text-align:center; padding:40px 20px;"><i class="fa-solid fa-cookie-bite" style="font-size:2rem; display:block; margin-bottom:10px;"></i>No macros logged for today.</div>
+                        <canvas id="macroDoughnutChart" style="position:absolute; inset:60px 20px 20px; display:none;"></canvas>
+                    </div>
+                </div>
+
+                <!-- Log History -->
+                <div>
+                    <h3 style="font-size:0.85rem; font-weight:700; text-transform:uppercase; letter-spacing:0.5px; color:var(--text-muted); margin-bottom:12px;">Logged Meals</h3>
+                    <div id="loggedMealsList" class="list glass-panel" style="padding:12px; max-height:300px;"></div>
                 </div>
             </div>
 
@@ -405,19 +583,28 @@
                         </div>
                         <div>
                             <label class="form-label">Age</label>
-                            <input type="number" id="profileAge">
+                            <input type="number" id="profileAge" min="1" max="120" placeholder="e.g. 25">
                         </div>
                         <div>
                             <label class="form-label">Height (cm)</label>
-                            <input type="number" step="0.1" id="profileHeight">
+                            <input type="number" step="0.1" id="profileHeight" min="30" max="300" placeholder="e.g. 175">
                         </div>
                         <div>
                             <label class="form-label">Current Weight (kg)</label>
-                            <input type="number" step="0.1" id="profileWeight">
+                            <input type="number" step="0.1" id="profileWeight" min="10" max="500" placeholder="e.g. 70">
                         </div>
                         <div>
                             <label class="form-label">Goal Weight (kg)</label>
-                            <input type="number" step="0.1" id="profileGoalWeight">
+                            <input type="number" step="0.1" id="profileGoalWeight" min="10" max="500" placeholder="e.g. 75">
+                        </div>
+                        <div>
+                            <label class="form-label">Primary Fitness Goal</label>
+                            <select id="profileGoal">
+                                <option value="hypertrophy">Hypertrophy (Muscle Gain)</option>
+                                <option value="strength">Strength</option>
+                                <option value="endurance">Endurance</option>
+                                <option value="weight_loss">Weight Loss</option>
+                            </select>
                         </div>
                     </div>
                     <div style="display:flex;justify-content:flex-end;margin-top:20px">

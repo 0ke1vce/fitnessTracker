@@ -9,6 +9,16 @@ CREATE TABLE IF NOT EXISTS Users (
     age INT,
     weight DECIMAL(5,2),
     height DECIMAL(5,2),
+    goal_weight DECIMAL(5,2) DEFAULT NULL,
+    profile_image LONGTEXT,
+    role ENUM('user', 'trainer') DEFAULT 'user',
+    is_admin BOOLEAN DEFAULT FALSE,
+    xp INT DEFAULT 0,
+    level INT DEFAULT 1,
+    target_calories INT DEFAULT 2000,
+    target_protein INT DEFAULT 150,
+    target_carbs INT DEFAULT 200,
+    target_fats INT DEFAULT 65,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     experience_level ENUM('beginner', 'intermediate', 'advanced') DEFAULT 'beginner',
     primary_goal ENUM('hypertrophy', 'strength', 'endurance', 'weight_loss') DEFAULT 'hypertrophy'
@@ -173,5 +183,18 @@ CREATE TABLE IF NOT EXISTS Messages (
     message TEXT NOT NULL,
     sent_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     INDEX (room)
+);
+
+CREATE TABLE IF NOT EXISTS Meals (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    date DATE NOT NULL,
+    name VARCHAR(255) NOT NULL,
+    calories INT NOT NULL DEFAULT 0,
+    protein DECIMAL(5,1) DEFAULT 0,
+    carbs DECIMAL(5,1) DEFAULT 0,
+    fats DECIMAL(5,1) DEFAULT 0,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES Users(id) ON DELETE CASCADE
 );
 

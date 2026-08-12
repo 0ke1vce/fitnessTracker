@@ -41,6 +41,8 @@ const trainerRoutes = require('./routes/trainerRoutes');
 const gamificationRoutes = require('./routes/gamificationRoutes');
 
 const trainerAuthRoutes = require('./routes/trainerAuthRoutes');
+const aiRoutes = require('./routes/aiRoutes');
+const nutritionRoutes = require('./routes/nutritionRoutes');
 
 app.use('/api/auth', authRoutes);
 app.use('/api/exercises', exerciseRoutes);
@@ -52,6 +54,8 @@ app.use('/api/generator', generatorRoutes);
 app.use('/api/trainers', trainerRoutes);
 app.use('/api/gamification', gamificationRoutes);
 app.use('/api/trainer-auth', trainerAuthRoutes);
+app.use('/api/ai', aiRoutes);
+app.use('/api/nutrition', nutritionRoutes);
 
 const PORT = process.env.PORT || 5000;
 
@@ -63,11 +67,7 @@ const io = new Server(server, {
     cors: { origin: '*' }
 });
 
-const mysql2 = require('mysql2/promise');
-const msgPool = mysql2.createPool({
-    host: process.env.DB_HOST, user: process.env.DB_USER,
-    password: process.env.DB_PASSWORD, database: process.env.DB_NAME,
-});
+const msgPool = require('./config/db');
 
 io.on('connection', (socket) => {
     console.log('Socket connected:', socket.id);

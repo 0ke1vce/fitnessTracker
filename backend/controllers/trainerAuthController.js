@@ -3,19 +3,37 @@ const jwt = require('jsonwebtoken');
 const pool = require('../config/db');
 require('dotenv').config();
 
+const JWT_SECRET = process.env.JWT_SECRET || 'super_secret_fitness_key_2026_fallback';
+
+const validateEmail = (email) => {
+    const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    return re.test(String(email).toLowerCase());
+};
+
 // Register as a trainer (creates User + Trainer record)
 exports.trainerRegister = async (req, res) => {
     try {
-        const { name, email, password, specialty, bio, monthly_price } = req.body;
+        let { name, email, password, specialty, bio, monthly_price } = req.body;
         if (!name || !email || !password) return res.status(400).json({ error: 'Name, email and password are required' });
+
+        email = email.trim().toLowerCase();
+        name = name.trim();
+
+        if (!validateEmail(email)) {
+            return res.status(400).json({ error: 'Please provide a valid email address' });
+        }
+
+        if (password.length < 6) {
+            return res.status(400).json({ error: 'Password must be at least 6 characters long' });
+        }
 
         const [existing] = await pool.query('SELECT id FROM Users WHERE email = ?', [email]);
         if (existing.length > 0) return res.status(409).json({ error: 'Email already registered' });
 
         const hashed = await bcrypt.hash(password, 12);
         const [userResult] = await pool.query(
-            'INSERT INTO Users (name, email, password) VALUES (?, ?, ?)',
-            [name, email, hashed]
+            'INSERT INTO Users (name, email, password, role) VALUES (?, ?, ?, ?)',
+            [name, email, hashed, 'trainer']
         );
         const userId = userResult.insertId;
 
@@ -26,28 +44,34 @@ exports.trainerRegister = async (req, res) => {
 
         const [trainerRow] = await pool.query('SELECT id FROM Trainers WHERE user_id = ?', [userId]);
 
-        const token = jwt.sign({ id: userId, name, email, role: 'trainer', trainerId: trainerRow[0].id }, process.env.JWT_SECRET, { expiresIn: '7d' });
+        const token = jwt.sign({ id: userId, name, email, role: 'trainer', trainerId: trainerRow[0].id }, JWT_SECRET, { expiresIn: '1d' });
         res.json({ token, user: { id: userId, name, email, role: 'trainer', trainerId: trainerRow[0].id } });
     } catch (err) {
-        res.status(500).json({ error: 'Server error', details: err.message });
+        console.error('[TRAINER REGISTER ERROR]', err);
+        res.status(500).json({ error: 'Server error during registration', details: err.message });
     }
 };
 
 // Trainer login
 exports.trainerLogin = async (req, res) => {
     try {
-        const { email, password } = req.body;
+        let { email, password } = req.body;
+        if (!email || !password) return res.status(400).json({ error: 'Email and password are required' });
+
+        email = email.trim().toLowerCase();
+
         const [users] = await pool.query('SELECT u.*, t.id as trainerId FROM Users u JOIN Trainers t ON t.user_id = u.id WHERE u.email = ?', [email]);
-        if (users.length === 0) return res.status(401).json({ error: 'Invalid credentials' });
+        if (users.length === 0) return res.status(401).json({ error: 'Invalid email or password' });
 
         const user = users[0];
         const valid = await bcrypt.compare(password, user.password);
-        if (!valid) return res.status(401).json({ error: 'Invalid credentials' });
+        if (!valid) return res.status(401).json({ error: 'Invalid email or password' });
 
-        const token = jwt.sign({ id: user.id, name: user.name, email, role: 'trainer', trainerId: user.trainerId }, process.env.JWT_SECRET, { expiresIn: '7d' });
+        const token = jwt.sign({ id: user.id, name: user.name, email, role: 'trainer', trainerId: user.trainerId }, JWT_SECRET, { expiresIn: '1d' });
         res.json({ token, user: { id: user.id, name: user.name, email, role: 'trainer', trainerId: user.trainerId } });
     } catch (err) {
-        res.status(500).json({ error: 'Server error', details: err.message });
+        console.error('[TRAINER LOGIN ERROR]', err);
+        res.status(500).json({ error: 'Server error during login', details: err.message });
     }
 };
 

@@ -1,5 +1,14 @@
-// ── Trainer Portal JS ──
-const API = `http://${window.location.hostname}:5000/api`;
+function escapeHTML(str) {
+    if (!str) return '';
+    return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+}
+
+const API = window.FITTRACK_API_URL || `http://${window.location.hostname || 'localhost'}:5000/api`;
 let socket = null;
 let activeRoom = null;
 let trainerData = null;
@@ -200,9 +209,10 @@ function openChat(clientId, clientName) {
                 } else {
                     msgContainer.innerHTML = msgs.map(m => {
                         const isMe = m.sender_id === trainerData.id;
+                        const senderLabel = isMe ? 'You' : escapeHTML(m.sender_name || clientName);
                         return `<div class="msg-bubble ${isMe ? 'outgoing' : 'incoming'}">
-                            <small style="opacity:0.6;display:block;margin-bottom:3px;font-size:0.72rem">${m.sender_name || (isMe ? 'You' : clientName)}</small>
-                            ${m.message}
+                            <small style="opacity:0.6;display:block;margin-bottom:3px;font-size:0.72rem">${senderLabel}</small>
+                            ${escapeHTML(m.message)}
                         </div>`;
                     }).join('');
                 }
@@ -213,10 +223,11 @@ function openChat(clientId, clientName) {
         socket.on('receive_message', (data) => {
             if (msgContainer) {
                 const isMe = data.sender_id === trainerData.id;
+                const senderLabel = isMe ? 'You' : escapeHTML(data.sender_name || clientName);
                 msgContainer.insertAdjacentHTML('beforeend', `
                     <div class="msg-bubble ${isMe ? 'outgoing' : 'incoming'}">
-                        <small style="opacity:0.6;display:block;margin-bottom:3px;font-size:0.72rem">${isMe ? 'You' : data.sender_name || clientName}</small>
-                        ${data.message}
+                        <small style="opacity:0.6;display:block;margin-bottom:3px;font-size:0.72rem">${senderLabel}</small>
+                        ${escapeHTML(data.message)}
                     </div>
                 `);
                 msgContainer.scrollTop = msgContainer.scrollHeight;
@@ -229,13 +240,8 @@ function openChat(clientId, clientName) {
                 videoCallInstance = new VideoCall(socket, {
                     localVideoId: 'localVideo',
                     remoteVideoId: 'remoteVideo',
-                    onCallStart: () => {
-                        // On the dedicated video page, we don't necessarily need to hide the chat
-                        // but we'll keep the logic for consistency if needed.
-                    },
-                    onCallEnd: () => {
-                        // Reset logic
-                    }
+                    onCallStart: () => {},
+                    onCallEnd: () => {}
                 });
                 document.getElementById('btnTrainerStartCall')?.addEventListener('click', () => {
                     if (!activeRoom) return showToast('Select a client first', 'error');
@@ -258,7 +264,7 @@ document.getElementById('trainerChatForm').addEventListener('submit', (e) => {
     socket.emit('send_message', {
         room: activeRoom,
         sender_id: trainerData.id,
-        sender_name: trainerData.name,
+        sender_name: trainerData.name || 'Trainer',
         message: input.value.trim()
     });
     input.value = '';

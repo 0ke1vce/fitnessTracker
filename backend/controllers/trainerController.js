@@ -1,12 +1,4 @@
-const mysql = require('mysql2/promise');
-require('dotenv').config();
-
-const pool = mysql.createPool({
-    host: process.env.DB_HOST,
-    user: process.env.DB_USER,
-    password: process.env.DB_PASSWORD,
-    database: process.env.DB_NAME,
-});
+const pool = require('../config/db');
 
 exports.getTrainers = async (req, res) => {
     try {
@@ -26,15 +18,26 @@ exports.subscribe = async (req, res) => {
         const clientId = req.user.id;
         const { trainerId } = req.body;
 
-        // Check if already subscribed to this or another trainer
+        if (!trainerId) {
+            return res.status(400).json({ error: 'Trainer ID is required' });
+        }
+
+        const [tr] = await pool.query('SELECT id FROM Trainers WHERE id = ?', [trainerId]);
+        if (tr.length === 0) {
+            return res.status(444 || 404).json({ error: 'Trainer not found' });
+        }
+
+        // Deactivate old active subscriptions for this client
         await pool.query('UPDATE Subscriptions SET is_active = FALSE WHERE client_id = ?', [clientId]);
 
+        // Insert new active subscription
         await pool.query(`
-            INSERT INTO Subscriptions (client_id, trainer_id) VALUES (?, ?)
+            INSERT INTO Subscriptions (client_id, trainer_id, is_active) VALUES (?, ?, TRUE)
         `, [clientId, trainerId]);
 
         res.json({ message: 'Successfully subscribed to trainer!' });
     } catch (err) {
+        console.error('[TRAINER SUBSCRIBE ERROR]', err);
         res.status(500).json({ error: 'Server error subscribing to trainer', details: err.message });
     }
 };

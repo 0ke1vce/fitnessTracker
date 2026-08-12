@@ -135,6 +135,15 @@ async function detectPose() {
     animationId = requestAnimationFrame(detectPose);
 }
 
+function calculateAngle(p1, p2, p3) {
+    const radians = Math.atan2(p3.y - p2.y, p3.x - p2.x) - Math.atan2(p1.y - p2.y, p1.x - p2.x);
+    let angle = Math.abs((radians * 180.0) / Math.PI);
+    if (angle > 180.0) {
+        angle = 360.0 - angle;
+    }
+    return angle;
+}
+
 function drawSkeleton(keypoints) {
     const minConfidence = 0.3;
 
@@ -172,4 +181,203 @@ function drawSkeleton(keypoints) {
             ctx.stroke();
         }
     });
+
+    // Exercise-Aware Form Analysis
+    const exerciseName = document.getElementById('awExerciseName')?.textContent?.toLowerCase() || '';
+
+    if (exerciseName.includes('squat')) {
+        // Squat Form Analysis (Knee Joint)
+        const leftHip = keypointMap['left_hip'];
+        const leftKnee = keypointMap['left_knee'];
+        const leftAnkle = keypointMap['left_ankle'];
+        
+        const rightHip = keypointMap['right_hip'];
+        const rightKnee = keypointMap['right_knee'];
+        const rightAnkle = keypointMap['right_ankle'];
+
+        let leftAngle = null;
+        let rightAngle = null;
+        
+        if (leftHip && leftKnee && leftAnkle && leftHip.score > minConfidence && leftKnee.score > minConfidence && leftAnkle.score > minConfidence) {
+            leftAngle = calculateAngle(leftHip, leftKnee, leftAnkle);
+        }
+        if (rightHip && rightKnee && rightAnkle && rightHip.score > minConfidence && rightKnee.score > minConfidence && rightAnkle.score > minConfidence) {
+            rightAngle = calculateAngle(rightHip, rightKnee, rightAnkle);
+        }
+
+        let angleToUse = null;
+        let jointToUse = null;
+        if (leftAngle !== null && rightAngle !== null) {
+            if (leftKnee.score > rightKnee.score) {
+                angleToUse = leftAngle;
+                jointToUse = leftKnee;
+            } else {
+                angleToUse = rightAngle;
+                jointToUse = rightKnee;
+            }
+        } else if (leftAngle !== null) {
+            angleToUse = leftAngle;
+            jointToUse = leftKnee;
+        } else if (rightAngle !== null) {
+            angleToUse = rightAngle;
+            jointToUse = rightKnee;
+        }
+
+        if (angleToUse !== null && jointToUse !== null) {
+            const roundedAngle = Math.round(angleToUse);
+            
+            ctx.save();
+            ctx.translate(jointToUse.x, jointToUse.y);
+            ctx.scale(-1, 1); // Flip text back so it isn't mirrored
+            
+            let color = '#f97316'; // Neon Orange for partial squat
+            let label = `${roundedAngle}°`;
+            
+            if (angleToUse <= 105) {
+                color = '#10b981'; // Neon Green for deep squat
+                label = `${roundedAngle}° - Deep Squat!`;
+            } else if (angleToUse <= 155) {
+                label = `${roundedAngle}° - Go Deeper`;
+            } else {
+                label = `${roundedAngle}° - Standing`;
+            }
+            
+            ctx.shadowColor = 'rgba(0,0,0,0.9)';
+            ctx.shadowBlur = 6;
+            ctx.fillStyle = color;
+            ctx.font = 'bold 16px Outfit, sans-serif';
+            ctx.fillText(label, 15, 5);
+            ctx.restore();
+        }
+    } else if (exerciseName.includes('bench') || exerciseName.includes('push-up') || exerciseName.includes('push up') || exerciseName.includes('press') || exerciseName.includes('dip')) {
+        // Press / Push-up Form Analysis (Elbow Flexion)
+        const leftShoulder = keypointMap['left_shoulder'];
+        const leftElbow = keypointMap['left_elbow'];
+        const leftWrist = keypointMap['left_wrist'];
+        
+        const rightShoulder = keypointMap['right_shoulder'];
+        const rightElbow = keypointMap['right_elbow'];
+        const rightWrist = keypointMap['right_wrist'];
+
+        let leftAngle = null;
+        let rightAngle = null;
+        
+        if (leftShoulder && leftElbow && leftWrist && leftShoulder.score > minConfidence && leftElbow.score > minConfidence && leftWrist.score > minConfidence) {
+            leftAngle = calculateAngle(leftShoulder, leftElbow, leftWrist);
+        }
+        if (rightShoulder && rightElbow && rightWrist && rightShoulder.score > minConfidence && rightElbow.score > minConfidence && rightWrist.score > minConfidence) {
+            rightAngle = calculateAngle(rightShoulder, rightElbow, rightWrist);
+        }
+
+        let angleToUse = null;
+        let jointToUse = null;
+        if (leftAngle !== null && rightAngle !== null) {
+            if (leftElbow.score > rightElbow.score) {
+                angleToUse = leftAngle;
+                jointToUse = leftElbow;
+            } else {
+                angleToUse = rightAngle;
+                jointToUse = rightElbow;
+            }
+        } else if (leftAngle !== null) {
+            angleToUse = leftAngle;
+            jointToUse = leftElbow;
+        } else if (rightAngle !== null) {
+            angleToUse = rightAngle;
+            jointToUse = rightElbow;
+        }
+
+        if (angleToUse !== null && jointToUse !== null) {
+            const roundedAngle = Math.round(angleToUse);
+            
+            ctx.save();
+            ctx.translate(jointToUse.x, jointToUse.y);
+            ctx.scale(-1, 1);
+            
+            let color = '#f97316'; // Orange
+            let label = `${roundedAngle}°`;
+            
+            if (angleToUse <= 95) {
+                color = '#10b981'; // Green
+                label = `${roundedAngle}° - Full Depth!`;
+            } else if (angleToUse >= 160) {
+                color = '#00f3ff'; // Cyan
+                label = `${roundedAngle}° - Full Lockout`;
+            } else {
+                label = `${roundedAngle}° - Flexing`;
+            }
+            
+            ctx.shadowColor = 'rgba(0,0,0,0.9)';
+            ctx.shadowBlur = 6;
+            ctx.fillStyle = color;
+            ctx.font = 'bold 16px Outfit, sans-serif';
+            ctx.fillText(label, 15, 5);
+            ctx.restore();
+        }
+    } else if (exerciseName.includes('curl')) {
+        // Curl Form Analysis (Bicep Curl)
+        const leftShoulder = keypointMap['left_shoulder'];
+        const leftElbow = keypointMap['left_elbow'];
+        const leftWrist = keypointMap['left_wrist'];
+        
+        const rightShoulder = keypointMap['right_shoulder'];
+        const rightElbow = keypointMap['right_elbow'];
+        const rightWrist = keypointMap['right_wrist'];
+
+        let leftAngle = null;
+        let rightAngle = null;
+        
+        if (leftShoulder && leftElbow && leftWrist && leftShoulder.score > minConfidence && leftElbow.score > minConfidence && leftWrist.score > minConfidence) {
+            leftAngle = calculateAngle(leftShoulder, leftElbow, leftWrist);
+        }
+        if (rightShoulder && rightElbow && rightWrist && rightShoulder.score > minConfidence && rightElbow.score > minConfidence && rightWrist.score > minConfidence) {
+            rightAngle = calculateAngle(rightShoulder, rightElbow, rightWrist);
+        }
+
+        let angleToUse = null;
+        let jointToUse = null;
+        if (leftAngle !== null && rightAngle !== null) {
+            if (leftElbow.score > rightElbow.score) {
+                angleToUse = leftAngle;
+                jointToUse = leftElbow;
+            } else {
+                angleToUse = rightAngle;
+                jointToUse = rightElbow;
+            }
+        } else if (leftAngle !== null) {
+            angleToUse = leftAngle;
+            jointToUse = leftElbow;
+        } else if (rightAngle !== null) {
+            angleToUse = rightAngle;
+            jointToUse = rightElbow;
+        }
+
+        if (angleToUse !== null && jointToUse !== null) {
+            const roundedAngle = Math.round(angleToUse);
+            
+            ctx.save();
+            ctx.translate(jointToUse.x, jointToUse.y);
+            ctx.scale(-1, 1);
+            
+            let color = '#f97316';
+            let label = `${roundedAngle}°`;
+            
+            if (angleToUse <= 60) {
+                color = '#10b981'; // Green
+                label = `${roundedAngle}° - Peak Contraction!`;
+            } else if (angleToUse >= 155) {
+                color = '#00f3ff'; // Cyan
+                label = `${roundedAngle}° - Full Extension`;
+            } else {
+                label = `${roundedAngle}° - Flexing`;
+            }
+            
+            ctx.shadowColor = 'rgba(0,0,0,0.9)';
+            ctx.shadowBlur = 6;
+            ctx.fillStyle = color;
+            ctx.font = 'bold 16px Outfit, sans-serif';
+            ctx.fillText(label, 15, 5);
+            ctx.restore();
+        }
+    }
 }

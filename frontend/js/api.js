@@ -1,4 +1,4 @@
-const API_URL = `http://${window.location.hostname || 'localhost'}:5000/api`;
+const API_URL = window.FITTRACK_API_URL || `http://${window.location.hostname || 'localhost'}:5000/api`;
 
 class ApiService {
     static getHeaders() {
@@ -142,5 +142,27 @@ class ApiService {
     // Gamification
     static async getGamificationStats() {
         return this.request('/gamification/stats');
+    }
+
+    // AI Interaction
+    static async chatWithAI(message) {
+        return this.request('/ai/chat', 'POST', { message });
+    }
+
+    // Nutrition Logging
+    static async getMeals(date) {
+        return this.request(`/nutrition?date=${date}`);
+    }
+
+    static async addMeal(data) {
+        return this.request('/nutrition', 'POST', data);
+    }
+
+    static async deleteMeal(id) {
+        return this.request(`/nutrition/${id}`, 'DELETE');
+    }
+
+    static async estimateMealMacros(description) {
+        return this.request('/nutrition/estimate', 'POST', { description });
     }
 }
